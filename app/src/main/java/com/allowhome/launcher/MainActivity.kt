@@ -69,10 +69,15 @@ fun LauncherUI() {
             .forEach { apps.add(it) }
     }
 
+    fun isDefaultHome(): Boolean {
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val defaultPackage = c.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        return defaultPackage == c.packageName
+    }
+
     LaunchedEffect(Unit) {
         loadApps()
-        val roleManager = c.getSystemService(RoleManager::class.java)
-        homeIsDefault = roleManager?.getRoleHolders(RoleManager.ROLE_HOME)?.contains(c.packageName) == true
+        homeIsDefault = isDefaultHome()
         startupPrefs.edit().putBoolean("launch_on_boot", homeIsDefault).apply()
         AllowHomeNotificationChannels.ensure(c)
     }
@@ -88,8 +93,7 @@ fun LauncherUI() {
     }
 
     val homeRoleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        val roleManager = c.getSystemService(RoleManager::class.java)
-        val selected = roleManager?.getRoleHolders(RoleManager.ROLE_HOME)?.contains(c.packageName) == true
+        val selected = isDefaultHome()
         homeIsDefault = selected
         startupPrefs.edit().putBoolean("launch_on_boot", selected).apply()
         if (selected) {
