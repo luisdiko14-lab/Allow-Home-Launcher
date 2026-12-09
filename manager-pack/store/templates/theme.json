@@ -1,0 +1,15 @@
+{
+  "id": "theme-starter",
+  "name": "Theme Starter",
+  "version": 1,
+  "format": "allow-home-extension-v1",
+  "primaryCategory": "theme",
+  "theme": {
+    "palette": {
+      "background": "#090D1A",
+      "surface": "#171D31",
+      "accent": "#9D8CFF"
+    }
+  },
+  "assets": []
+}
