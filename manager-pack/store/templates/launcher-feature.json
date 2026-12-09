@@ -1,0 +1,9 @@
+{
+  "id": "feature-starter",
+  "name": "Launcher Feature Starter",
+  "version": 1,
+  "format": "allow-home-extension-v1",
+  "primaryCategory": "launcher_feature",
+  "features": [],
+  "assets": []
+}
