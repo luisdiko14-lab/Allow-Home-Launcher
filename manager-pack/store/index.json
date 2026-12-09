@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "title": "Allow Home Extension Store",
+  "packages": [
+    {
+      "id": "starter-icon-pack",
+      "name": "Icon Pack Starter",
+      "description": "A compatible package-name icon map template. Add PNG files and edit the icons object.",
+      "category": "icon_pack",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/icon-pack.json"
+    },
+    {
+      "id": "theme-starter",
+      "name": "Theme Starter",
+      "description": "A data-only theme manifest starter.",
+      "category": "theme",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/theme.json"
+    },
+    {
+      "id": "wallpaper-starter",
+      "name": "Wallpaper Starter",
+      "description": "A wallpaper metadata template. Import your image separately.",
+      "category": "wallpaper",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/wallpaper.json"
+    },
+    {
+      "id": "widget-starter",
+      "name": "Widget Starter",
+      "description": "A widget metadata and preview-asset template.",
+      "category": "widget",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/widget.json"
+    },
+    {
+      "id": "feature-starter",
+      "name": "Launcher Feature Starter",
+      "description": "A data-only custom launcher feature manifest.",
+      "category": "launcher_feature",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/launcher-feature.json"
+    },
+    {
+      "id": "layout-starter",
+      "name": "Layout Starter",
+      "description": "A home-screen layout definition template.",
+      "category": "layout",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/layout.json"
+    },
+    {
+      "id": "sound-starter",
+      "name": "Sounds & Animation Starter",
+      "description": "A package manifest for sound and animation assets.",
+      "category": "sound",
+      "url": "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/templates/sound.json"
+    }
+  ]
+}
