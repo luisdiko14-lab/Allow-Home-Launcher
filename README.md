@@ -21,7 +21,7 @@ APKs:
 
 ## Manager Pack 2
 
-The manager packages icon packs, themes, wallpapers, widget metadata, custom launcher-feature metadata, layouts, sounds and animations as data-only packages. Import local JSON/ZIP/assets with Android's document picker or import JSON/ZIP from an HTTPS URL. GitHub repository search opens in the browser. Manifest validation checks id/name/version and confirms referenced icon assets exist. Export creates an `.ahx` ZIP archive containing `manifest.json` and assets.
+The manager includes a hosted starter catalog served from manager-pack/store/index.json in this repository, plus GitHub repository search, direct HTTPS imports and local JSON/ZIP/asset imports. The catalog currently ships starter manifests for icon packs, themes, wallpapers, widgets, launcher-feature metadata, layouts and sounds; add entries to the index to publish more templates. The manager packages all of these categories as data-only extensions. Manifest validation checks id/name/version and confirms referenced icon assets exist. Studio previews the selected package, imports assets, removes the active package, and can activate an updated package. Export creates an `.ahx` ZIP archive containing `manifest.json` and assets.
 
 Manager Pack 2 exposes a read-only provider at `content://com.allowhome.managerpack.extensions`. After activating a package in Manager Pack 2, open Allow Home → Packs → Manager Pack 2 → Connect to load its icon mappings. Example manifest:
 
