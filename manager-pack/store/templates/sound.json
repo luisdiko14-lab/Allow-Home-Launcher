@@ -1,0 +1,10 @@
+{
+  "id": "sound-starter",
+  "name": "Sounds & Animation Starter",
+  "version": 1,
+  "format": "allow-home-extension-v1",
+  "primaryCategory": "sound",
+  "sounds": [],
+  "animations": [],
+  "assets": []
+}
