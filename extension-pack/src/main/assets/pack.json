@@ -1,1 +1,8 @@
-{"id":"allow-home-starter","name":"Allow Home Starter Pack","version":1,"format":"png-atlas","image":"icons.png"}
+{
+  "id": "allow-home-starter",
+  "name": "Allow Home Starter Pack",
+  "version": 2,
+  "format": "package-icon-map",
+  "atlas": "icons.png",
+  "icons": {}
+}

@@ -32,6 +32,8 @@
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="Allow Home"
+        android:icon="@drawable/ic_allow_home"
+        android:roundIcon="@drawable/ic_allow_home"
         android:allowBackup="true">
 
         <activity

@@ -1,5 +1,7 @@
 package com.allowhome.extensionpack
+
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,17 +14,41 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-class ExtensionActivity:ComponentActivity() {
- override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent {
-  MaterialTheme(colorScheme=darkColorScheme()) {
-   Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101827),Color(0xFF293957)))).padding(25.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
-    Text("ALLOW HOME",color=Color(0xFFB8D9FF),letterSpacing=3.sp)
-    Text("Extension Pack",color=Color.White,fontSize=32.sp)
-    Text("A companion app for your custom launcher icon collections.",color=Color.White.copy(alpha=.72f))
-    Surface(color=Color.White.copy(alpha=.1f),shape=RoundedCornerShape(20.dp)){Column(Modifier.padding(18.dp)){Text("Included files",color=Color.White);Text("icons.png · pack.json",color=Color.White.copy(alpha=.65f))}}
-    Button(onClick={runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }}) { Text("Open home screen") }
-    Text("Add your icon atlas at extension-pack/src/main/assets/icons.png and rebuild this APK.",color=Color.White.copy(alpha=.6f),fontSize=12.sp)
-   }
-  }
- } }
+import org.json.JSONObject
+
+class ExtensionActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val info = runCatching { assets.open("pack.json").bufferedReader().use { JSONObject(it.readText()) } }.getOrNull()
+        val packName = info?.optString("name", "Allow Home Starter Pack") ?: "Allow Home Starter Pack"
+        val iconCount = info?.optJSONObject("icons")?.length() ?: 0
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101827), Color(0xFF293957))))
+                    .padding(25.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Text("ALLOW HOME", color = Color(0xFFB8D9FF), letterSpacing = 3.sp)
+                    Text("Extension Pack", color = Color.White, fontSize = 32.sp)
+                    Text("A companion icon provider for Allow Home.", color = Color.White.copy(alpha = .72f))
+                    Surface(color = Color.White.copy(alpha = .1f), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(packName, color = Color.White, fontSize = 18.sp)
+                            Text("$iconCount package icon override(s)", color = Color(0xFFB8D9FF))
+                            Text("pack.json · icons.png · optional individual PNG files", color = Color.White.copy(alpha = .65f), fontSize = 12.sp)
+                            Text("content://com.allowhome.extensionpack.icons/manifest", color = Color.White.copy(alpha = .55f), fontSize = 11.sp)
+                        }
+                    }
+                    Button(onClick = {
+                        val launcher = packageManager.getLaunchIntentForPackage("com.allowhome.launcher")
+                        if (launcher != null) startActivity(launcher)
+                        else startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+                    }) { Text("Open Allow Home") }
+                    OutlinedButton(onClick = {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luisdiko14-lab/Allow-Home-Launcher/tree/main/extension-pack/src/main/assets")))
+                    }) { Text("Browse icon pack files") }
+                    Text("Add package-name mappings and matching images to this app's assets folder, then rebuild the Extension Pack APK.",
+                        color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
+                }
+            }
+        }
+    }
 }

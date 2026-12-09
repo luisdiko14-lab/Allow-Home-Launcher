@@ -5,6 +5,8 @@ import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -27,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -53,8 +57,30 @@ fun LauncherUI() {
     var extension by remember { mutableStateOf("Not connected") }
     var selectedNoticeType by remember { mutableStateOf(NoticeType.ERRORS) }
     var homeIsDefault by remember { mutableStateOf(false) }
+    var iconPackVersion by remember { mutableIntStateOf(0) }
+    var showHiddenAppsDialog by remember { mutableStateOf(false) }
     val startupPrefs = remember { c.getSharedPreferences("allow_home_settings", android.content.Context.MODE_PRIVATE) }
     val apps = remember { mutableStateListOf<Launchable>() }
+    val favoritePackages = remember { mutableStateListOf<String>().apply {
+        addAll(startupPrefs.getStringSet("favorite_packages", emptySet()).orEmpty())
+    } }
+    val hiddenPackages = remember { mutableStateListOf<String>().apply {
+        addAll(startupPrefs.getStringSet("hidden_packages", emptySet()).orEmpty())
+    } }
+    fun persistAppLists() {
+        startupPrefs.edit().putStringSet("favorite_packages", favoritePackages.toSet())
+            .putStringSet("hidden_packages", hiddenPackages.toSet()).apply()
+    }
+    fun toggleFavorite(packageName: String) {
+        if (favoritePackages.contains(packageName)) favoritePackages.remove(packageName) else favoritePackages.add(packageName)
+        persistAppLists()
+    }
+    fun hideApp(packageName: String) {
+        if (!hiddenPackages.contains(packageName)) hiddenPackages.add(packageName)
+        favoritePackages.remove(packageName)
+        persistAppLists()
+        Toast.makeText(c, "App hidden from the drawer", Toast.LENGTH_SHORT).show()
+    }
 
     fun loadApps() {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -79,6 +105,8 @@ fun LauncherUI() {
         loadApps()
         homeIsDefault = isDefaultHome()
         startupPrefs.edit().putBoolean("launch_on_boot", homeIsDefault).apply()
+        extension = IconPackManager.restore(c) ?: "Not connected"
+        iconPackVersion++
         AllowHomeNotificationChannels.ensure(c)
     }
 
@@ -210,9 +238,22 @@ fun LauncherUI() {
                         Text("YOUR APPS", color = Color.White.copy(alpha = .65f), fontSize = 11.sp, letterSpacing = 2.sp)
                         TextButton(onClick = { page = Page.APPS }) { Text("See all") }
                     }
+                    val favoriteApps = apps.filter { favoritePackages.contains(it.component.packageName) && !hiddenPackages.contains(it.component.packageName) }
+                    if (favoriteApps.isNotEmpty()) {
+                        Text("FAVOURITES", color = Color.White.copy(alpha = .65f), fontSize = 11.sp, letterSpacing = 2.sp)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            items(favoriteApps, key = { it.component.packageName }) { app ->
+                                AppRow(app, iconPackVersion, true, { toggleFavorite(app.component.packageName) }, { hideApp(app.component.packageName) }) {
+                                    runCatching { c.startActivity(Intent().setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                        .onFailure { NotificationCenter.reportError("Unable to open ${app.label}", it.message ?: "The app could not be launched.") }
+                                }
+                            }
+                        }
+                    }
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(apps.take(12), key = { it.component.packageName }) { app ->
-                            AppRow(app) {
+                        items(apps.filterNot { hiddenPackages.contains(it.component.packageName) }.take(12), key = { it.component.packageName }) { app ->
+                            AppRow(app, iconPackVersion, favoritePackages.contains(app.component.packageName),
+                                { toggleFavorite(app.component.packageName) }, { hideApp(app.component.packageName) }) {
                                 runCatching { c.startActivity(Intent().setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                     .onFailure { NotificationCenter.reportError("Unable to open ${app.label}", it.message ?: "The app could not be launched.") }
                             }
@@ -223,14 +264,18 @@ fun LauncherUI() {
                 Page.APPS -> {
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Find an app") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        items(apps.filter { it.label.contains(search, true) }, key = { it.component.packageName }) { app ->
-                            AppRow(app) {
+                        items(apps.filter { !hiddenPackages.contains(it.component.packageName) && it.label.contains(search, true) },
+                            key = { it.component.packageName }) { app ->
+                            AppRow(app, iconPackVersion, favoritePackages.contains(app.component.packageName),
+                                { toggleFavorite(app.component.packageName) }, { hideApp(app.component.packageName) }) {
                                 runCatching { c.startActivity(Intent().setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                     .onFailure { NotificationCenter.reportError("Unable to open ${app.label}", it.message ?: "The app could not be launched.") }
                             }
                         }
                     }
-                    Text("${apps.size} launchable apps", color = Color.White.copy(alpha = .55f))
+                    Text("${apps.count { !hiddenPackages.contains(it.component.packageName) }} visible · ${hiddenPackages.size} hidden",
+                        color = Color.White.copy(alpha = .55f))
+                    TextButton(onClick = { showHiddenAppsDialog = true }) { Text("Manage hidden apps") }
                 }
 
                 Page.NOTIFICATIONS -> {
@@ -288,6 +333,11 @@ fun LauncherUI() {
                                 if (homeIsDefault) "Manage" else "Enable"
                             ) {
                                 if (homeIsDefault) c.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) else requestHomeRole()
+                            }
+                        }
+                        item {
+                            ActionCard("Hidden apps", "Restore apps hidden from your app drawer.", "Manage") {
+                                showHiddenAppsDialog = true
                             }
                         }
                         item {
@@ -352,20 +402,20 @@ fun LauncherUI() {
                         Text("Install. Import. Personalize.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("Extension packs are separate APK apps.", color = Color.White.copy(alpha = .7f))
                     }
-                    ActionCard("Allow Home Extension Pack", "Companion app with your repository's icons.png.", "Import") {
-                        val uri = Uri.parse("content://com.allowhome.extensionpack.icons/pack")
+                    ActionCard("Allow Home Extension Pack", "Connect pack.json and apply mapped icons to matching installed apps.", "Connect") {
                         runCatching {
-                            c.contentResolver.openInputStream(uri)?.use {
-                                val n = it.readBytes().size
-                                extension = "Starter Pack · $n bytes"
-                                Toast.makeText(c, "Extension connected", Toast.LENGTH_SHORT).show()
-                            } ?: Toast.makeText(c, "Install Extension Pack APK first", Toast.LENGTH_LONG).show()
+                            extension = IconPackManager.connect(c)
+                            iconPackVersion++
+                            Toast.makeText(c, extension, Toast.LENGTH_LONG).show()
                         }.onFailure {
+                            extension = "Not connected"
                             NotificationCenter.reportError("Extension pack unavailable", it.message ?: "Install Allow Home Extension Pack first.")
                             Toast.makeText(c, "Install Allow Home Extension Pack first", Toast.LENGTH_LONG).show()
                         }
                     }
                     Text("Status: $extension", color = Color.White.copy(alpha = .7f))
+                    Text("Apps without a custom entry keep their original Android icons. Connection details are saved on this device.",
+                        color = Color.White.copy(alpha = .55f), fontSize = 11.sp)
                     ActionCard("Browse icon packs", "Open the repository's extension assets.", "Browse") {
                         c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luisdiko14-lab/Allow-Home-Launcher/tree/main/extension-pack/src/main/assets")))
                     }
@@ -399,6 +449,25 @@ fun LauncherUI() {
                 DockItem("Settings", Icons.Default.Settings) { page = Page.SETTINGS }
             }
         }
+        if (showHiddenAppsDialog) {
+            AlertDialog(
+                onDismissRequest = { showHiddenAppsDialog = false },
+                title = { Text("Hidden apps") },
+                text = {
+                    if (hiddenPackages.isEmpty()) Text("No hidden apps. Use the app options menu to hide an app.")
+                    else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        hiddenPackages.toList().forEach { packageName ->
+                            val label = apps.firstOrNull { it.component.packageName == packageName }?.label ?: packageName
+                            TextButton(onClick = {
+                                hiddenPackages.remove(packageName)
+                                persistAppLists()
+                            }) { Text("Show $label") }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showHiddenAppsDialog = false }) { Text("Done") } }
+            )
+        }
     }
 }
 
@@ -415,21 +484,46 @@ fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 }
 
 @Composable
-fun AppRow(app: Launchable, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
-            .background(Color.White.copy(alpha = .08f))
-            .clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF658FC9), Color(0xFF967BC7)))),
-            contentAlignment = Alignment.Center
-        ) { Text(app.label.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp) }
-        Spacer(Modifier.width(13.dp))
+fun AppRow(app: Launchable, iconPackVersion: Int, isFavorite: Boolean,
+    onToggleFavorite: () -> Unit, onHide: () -> Unit, onClick: () -> Unit) {
+    val context = LocalContext.current
+    var menuExpanded by remember { mutableStateOf(false) }
+    val iconBitmap = remember(app.component.packageName, iconPackVersion) {
+        IconPackManager.loadIcon(context, app.component.packageName) ?: runCatching {
+            val drawable = context.packageManager.getApplicationIcon(app.component.packageName)
+            Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).also { bitmap ->
+                drawable.setBounds(0, 0, 128, 128)
+                drawable.draw(Canvas(bitmap))
+            }
+        }.getOrNull()
+    }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+        .background(Color.White.copy(alpha = .08f)).clickable(onClick = onClick).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (iconBitmap != null) Image(bitmap = iconBitmap.asImageBitmap(),
+            contentDescription = "${app.label} icon", modifier = Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)),
+            contentScale = ContentScale.Fit)
+        else Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF658FC9), Color(0xFF967BC7)))),
+            contentAlignment = Alignment.Center) { Icon(Icons.Default.Android, "App icon", tint = Color.White) }
+        Spacer(Modifier.width(12.dp))
         Text(app.label, color = Color.White, modifier = Modifier.weight(1f))
-        Icon(Icons.Default.ChevronRight, null, tint = Color.White.copy(alpha = .55f))
+        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(38.dp)) {
+            Icon(if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                contentDescription = if (isFavorite) "Remove favourite" else "Add favourite",
+                tint = if (isFavorite) Color(0xFFFFD66B) else Color.White.copy(alpha = .7f))
+        }
+        Box {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.MoreVert, "App options", tint = Color.White.copy(alpha = .7f))
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(text = { Text(if (isFavorite) "Remove from favourites" else "Add to favourites") },
+                    onClick = { menuExpanded = false; onToggleFavorite() }, leadingIcon = { Icon(Icons.Default.Star, null) })
+                DropdownMenuItem(text = { Text("Hide app") },
+                    onClick = { menuExpanded = false; onHide() }, leadingIcon = { Icon(Icons.Default.VisibilityOff, null) })
+            }
+        }
     }
 }
 

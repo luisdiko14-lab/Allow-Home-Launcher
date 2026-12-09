@@ -1,58 +1,46 @@
 # Allow Home
 
-Two installable Android apps in one Gradle project.
+Two Android apps in one Gradle project.
 
-- **Allow Home** — default Home launcher, app drawer, Liquid Glass-inspired interface, search, dock, gestures, notification center and permissions controls.
-- **Allow Home Extension Pack** — companion app that exposes its bundled icon assets to the launcher through a read-only ContentProvider.
+- **Allow Home** — default Home launcher with real installed-app icons, favourites, searchable app drawer, hidden-app management, gesture navigation and notification center.
+- **Allow Home Extension Pack** — companion APK with a read-only provider for individual icon images and PNG atlas crops.
 
-## Requirements
-
-Android Studio, JDK 17, Android SDK 35. Minimum Android 12 (API 31).
-
-## Build both APKs
-
+## Build
+Android Studio, JDK 17, Android SDK 35; minimum Android 12 (API 31).
 ```bash
 gradle --no-daemon :app:assembleDebug :extension-pack:assembleDebug
 ```
+APKs: `app/build/outputs/apk/debug/app-debug.apk` and `extension-pack/build/outputs/apk/debug/extension-pack-debug.apk`.
 
-APK files:
-- `app/build/outputs/apk/debug/app-debug.apk`
-- `extension-pack/build/outputs/apk/debug/extension-pack-debug.apk`
-
-Install both on an Android 12+ device. Open Allow Home, then Settings → Set as default Home to use Android's official Home-role chooser.
-
-## Notification center
-
-The notification center has four local categories:
-
-1. **Errors** — errors reported by Allow Home and notifications explicitly categorized by Android as errors.
-2. **Allow Home** — notifications posted by the launcher itself.
-3. **Your Apps** — notifications from other installed apps.
-4. **System & More** — Android/system notifications.
-
-Enable **Notification access** in Android Settings to receive notifications from other apps. Android requires the user to grant this special access manually. Notification preview content is kept in the app process memory only and is not uploaded or persisted by this feature.
-
-## Permissions and startup
-
-The launcher offers optional runtime permissions for camera, microphone, contacts, calendar, location, media, phone state, nearby Wi-Fi and Bluetooth. It also links to Android's special-access screens for notification access, usage access, overlays and modifying system settings.
-
-Permissions are never silently granted. Android/OEM restricted permissions cannot be bypassed by an ordinary app; the user must approve supported permissions in Android's own screens.
-
-For startup, select **Allow Home** as the default Home app. Android automatically starts the selected Home app after reboot. The boot receiver performs lightweight initialization only and does not attempt a restricted background Activity launch.
+## Launcher
+- Real Android app icons instead of first-letter placeholders.
+- Favourites saved locally on the home page.
+- Hide apps from the row options menu; restore under Settings → Hidden apps.
+- Search filters visible drawer apps.
+- Uses Android's official Home-role prompt; optional permissions remain user-controlled.
 
 ## Icon packs
+Install Allow Home Extension Pack and press **Packs → Connect** in Allow Home. The manifest endpoint is `content://com.allowhome.extensionpack.icons/manifest`; image files are served from `content://com.allowhome.extensionpack.icons/assets/<filename>`.
 
-Put your PNG atlas at `extension-pack/src/main/assets/icons.png` and update `pack.json`. Build and distribute the Extension Pack APK separately. The companion app exposes a read-only provider at `content://com.allowhome.extensionpack.icons/pack`.
+Place images in `extension-pack/src/main/assets/` and map Android package names in `pack.json`:
+```json
+{
+  "id": "my-icons",
+  "name": "My Icon Pack",
+  "version": 1,
+  "format": "package-icon-map",
+  "icons": {
+    "com.android.chrome": "chrome.png",
+    "com.google.android.youtube": "youtube.png"
+  }
+}
+```
+Atlas mapping uses an object containing `file`, `x`, `y`, `width` and `height` pixel coordinates. Apps without an override keep their native icons. The provider is read-only and rejects unsafe filenames. Rebuild/reinstall the extension APK after changing assets, then connect again.
 
-## CI and releases
+The starter pack currently has an empty mapping until real icons are added, so it does not install fake placeholder app icons.
 
-GitHub Actions builds both debug and release APKs. The release workflow uploads:
-- `Allow-Home.apk`
-- `Allow-Home-Extension-Pack.apk`
-- `SHA256SUMS.txt`
+## Permissions and limits
+Notification access and Android special permissions require user approval. Restricted permissions are not bypassed. The widget page opens Android's picker but does not host/bind widgets. Backup is currently a basic text export, not a full restore.
 
-The release APKs currently use the Android debug signing configuration for CI testing. Configure a private release keystore in repository Actions secrets before publishing production builds.
-
-## Implementation status
-
-The project includes the Home-role flow, app discovery, app drawer, launcher UI, notification-listener integration, four notification filters, optional runtime/special permission entry points, reboot initialization, extension companion APK and CI workflows. Full Android AppWidgetHost binding/resizing, actual per-app PNG atlas mapping, configurable gesture actions, hidden-app management and complete backup/restore still need additional feature work and device testing.
+## Releases
+GitHub Actions builds both APKs and publishes the two APKs plus SHA256 checksums. CI release APKs use debug signing until a private release keystore is configured.
