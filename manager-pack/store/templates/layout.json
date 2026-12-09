@@ -1,0 +1,13 @@
+{
+  "id": "layout-starter",
+  "name": "Layout Starter",
+  "version": 1,
+  "format": "allow-home-extension-v1",
+  "primaryCategory": "layout",
+  "layout": {
+    "rows": 5,
+    "columns": 4,
+    "items": []
+  },
+  "assets": []
+}
