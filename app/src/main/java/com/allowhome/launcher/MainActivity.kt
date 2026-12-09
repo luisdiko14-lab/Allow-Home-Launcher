@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -377,6 +378,20 @@ fun LauncherUI() {
                             }
                         }
                         item {
+                            ActionCard("Background activity", "Ask Android to exempt Allow Home from battery optimization. Android may still manage background processes.", "Allow") {
+                                val power = c.getSystemService(PowerManager::class.java)
+                                if (power != null && power.isIgnoringBatteryOptimizations(c.packageName)) {
+                                    Toast.makeText(c, "Allow Home is already exempt from battery optimization.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    runCatching {
+                                        c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")))
+                                    }.onFailure {
+                                        c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                    }
+                                }
+                            }
+                        }
+                        item {
                             ActionCard("Wallpaper", "Open Android's wallpaper picker.", "Choose") {
                                 c.startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
                             }
@@ -411,6 +426,15 @@ fun LauncherUI() {
                             extension = "Not connected"
                             NotificationCenter.reportError("Extension pack unavailable", it.message ?: "Install Allow Home Extension Pack first.")
                             Toast.makeText(c, "Install Allow Home Extension Pack first", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    ActionCard("Allow Home Manager · Extension Pack 2", "Connect the active package created or imported in Manager Pack 2.", "Connect") {
+                        runCatching {
+                            extension = IconPackManager.connectManager(c)
+                            iconPackVersion++
+                            Toast.makeText(c, extension, Toast.LENGTH_LONG).show()
+                        }.onFailure {
+                            Toast.makeText(c, "Install Manager Pack 2 and activate a package first.", Toast.LENGTH_LONG).show()
                         }
                     }
                     Text("Status: $extension", color = Color.White.copy(alpha = .7f))
