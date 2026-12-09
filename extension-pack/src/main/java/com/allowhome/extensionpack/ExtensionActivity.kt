@@ -3,6 +3,9 @@ package com.allowhome.extensionpack
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -42,6 +45,18 @@ class ExtensionActivity : ComponentActivity() {
                         if (launcher != null) startActivity(launcher)
                         else startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
                     }) { Text("Open Allow Home") }
+                    OutlinedButton(onClick = {
+                        val power = getSystemService(PowerManager::class.java)
+                        if (power != null && power.isIgnoringBatteryOptimizations(packageName)) {
+                            Toast.makeText(this@ExtensionActivity, "Background battery exemption is already enabled.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            runCatching {
+                                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                            }.onFailure {
+                                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                        }
+                    }) { Text("Allow background activity") }
                     OutlinedButton(onClick = {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luisdiko14-lab/Allow-Home-Launcher/tree/main/extension-pack/src/main/assets")))
                     }) { Text("Browse icon pack files") }
