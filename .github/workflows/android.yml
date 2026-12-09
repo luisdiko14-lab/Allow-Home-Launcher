@@ -18,12 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build both APKs
-        run: gradle :app:assembleDebug :extension-pack:assembleDebug
+      - name: Build all three APKs
+        run: gradle :app:assembleDebug :extension-pack:assembleDebug :manager-pack:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: allow-home-apks
           path: |
             app/build/outputs/apk/debug/*.apk
             extension-pack/build/outputs/apk/debug/*.apk
+            manager-pack/build/outputs/apk/debug/*.apk
           if-no-files-found: error
