@@ -273,13 +273,13 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
                     output.toByteArray()
                 }
                 val name = URL(value).path.substringAfterLast('/').ifBlank { "remote.json" }
-                runOnUiThread {
+                context.mainExecutor.execute {
                     runCatching { importBytes(name, payload) }
                         .onFailure { status = "Import failed: " + (it.message ?: "Unknown error") }
                 }
                 connection.disconnect()
             } catch (error: Exception) {
-                runOnUiThread { status = "Download failed: " + (error.message ?: "Unknown error") }
+                context.mainExecutor.execute { status = "Download failed: " + (error.message ?: "Unknown error") }
             }
         }.start()
     }
@@ -492,7 +492,7 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
                                 permissionPicker.launch(requested)
                             }) { Icon(Icons.Rounded.Security, null); Spacer(Modifier.width(7.dp)); Text("Request app permissions") }
                             Button(onClick = onSelfBattery, colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
-                                Icon(Icons.Rounded.BatteryCharging, null); Spacer(Modifier.width(7.dp)); Text("Allow Manager background use")
+                                Icon(Icons.Rounded.BatteryFull, null); Spacer(Modifier.width(7.dp)); Text("Allow Manager background use")
                             }
                         }
                         GlassPanel {
