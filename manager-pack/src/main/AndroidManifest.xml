@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <queries>
+        <package android:name="com.allowhome.launcher" />
+        <package android:name="com.allowhome.extensionpack" />
+    </queries>
+    <application
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:label="Allow Home Manager"
+        android:icon="@drawable/ic_manager"
+        android:roundIcon="@drawable/ic_manager"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".ManagerActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name=".CustomExtensionProvider"
+            android:authorities="com.allowhome.managerpack.extensions"
+            android:exported="true"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>
