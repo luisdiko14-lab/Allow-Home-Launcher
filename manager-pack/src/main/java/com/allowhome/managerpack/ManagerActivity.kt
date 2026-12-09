@@ -125,7 +125,7 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
                 ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
                     while (true) {
                         val entry = zip.nextEntry ?: break
-                        val safePath = entry.name.replace('\\\\', '/')
+                        val safePath = entry.name.replace('\\', '/')
                         require(!safePath.startsWith("/") && !safePath.split('/').contains("..")) { "Unsafe package path rejected." }
                         if (!entry.isDirectory) {
                             val output = ByteArrayOutputStream()
