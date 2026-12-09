@@ -1,0 +1,9 @@
+{
+  "id": "widget-starter",
+  "name": "Widget Starter",
+  "version": 1,
+  "format": "allow-home-extension-v1",
+  "primaryCategory": "widget",
+  "widgets": [],
+  "assets": []
+}
