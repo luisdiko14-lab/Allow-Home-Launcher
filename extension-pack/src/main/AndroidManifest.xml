@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
  <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Allow Home Extension Pack" android:icon="@drawable/ic_allow_home_extension" android:roundIcon="@drawable/ic_allow_home_extension" android:allowBackup="false">
   <activity android:name=".ExtensionActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
   <provider android:name=".IconPackProvider" android:authorities="com.allowhome.extensionpack.icons" android:exported="true" android:grantUriPermissions="true"/>
