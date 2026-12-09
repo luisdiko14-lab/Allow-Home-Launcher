@@ -57,7 +57,7 @@ jobs:
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=${{ inputs.release_tag || 'v1.0.0' }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ inputs.release_tag || 'v2.1.0' }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Upload APK build artifacts
