@@ -1,0 +1,9 @@
+{
+  "id": "starter-icon-pack",
+  "name": "Icon Pack Starter",
+  "version": 1,
+  "format": "package-icon-map",
+  "primaryCategory": "icon_pack",
+  "icons": {},
+  "assets": []
+}
