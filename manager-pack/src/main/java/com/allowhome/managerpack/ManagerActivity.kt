@@ -43,6 +43,8 @@ private val Midnight = Color(0xFF090D1A)
 private val Panel = Color(0xFF171D31)
 private val Violet = Color(0xFF9D8CFF)
 private val Aqua = Color(0xFF59E4D0)
+private val StoreCatalogUrl = "https://raw.githubusercontent.com/luisdiko14-lab/Allow-Home-Launcher/main/manager-pack/store/index.json"
+private data class StoreEntry(val id: String, val name: String, val description: String, val category: String, val url: String)
 private val DefaultManifest = """{
   "id": "my-allow-home-extension",
   "name": "My Allow Home Extension",
@@ -96,10 +98,49 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
     var selectedCategory by remember { mutableStateOf("icon_pack") }
     var status by remember { mutableStateOf("Create an extension, import a package, or browse GitHub.") }
     var validated by remember { mutableStateOf(false) }
+    var storeEntries by remember { mutableStateOf<List<StoreEntry>>(emptyList()) }
+    var storeLoading by remember { mutableStateOf(false) }
+    var activePresent by remember { mutableStateOf(false) }
 
     fun refreshAssets() {
         assetFiles.clear()
         assetFiles.addAll(workspace.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: emptyList())
+    }
+
+    fun loadStore() {
+        storeLoading = true
+        Thread {
+            try {
+                val connection = URL(StoreCatalogUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 12000
+                connection.readTimeout = 20000
+                val raw = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val array = JSONObject(raw).optJSONArray("packages") ?: JSONArray()
+                val loaded = (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    val url = item.optString("url")
+                    if (!url.startsWith("https://")) return@mapNotNull null
+                    StoreEntry(
+                        item.optString("id"),
+                        item.optString("name", "Extension"),
+                        item.optString("description"),
+                        item.optString("category"),
+                        url
+                    )
+                }
+                context.mainExecutor.execute {
+                    storeEntries = loaded
+                    storeLoading = false
+                    status = "Loaded ${loaded.size} starter templates from the online catalog."
+                }
+            } catch (error: Exception) {
+                context.mainExecutor.execute {
+                    storeLoading = false
+                    status = "Online store unavailable: " + (error.message ?: "Network error")
+                }
+            }
+        }.start()
     }
 
     fun persistActive() {
@@ -164,10 +205,12 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
 
     LaunchedEffect(Unit) {
         refreshAssets()
+        loadStore()
         val saved = File(activeDir, "manifest.json")
         if (saved.isFile) {
             manifestText = saved.readText()
             extensionName = runCatching { JSONObject(manifestText).optString("name", extensionName) }.getOrDefault(extensionName)
+            activePresent = true
             status = "Restored the active package."
         }
     }
@@ -242,12 +285,13 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
             persistActive()
             extensionName = JSONObject(manifestText).optString("name", "Allow Home Extension")
             validated = true
+            activePresent = true
             status = "Package activated. In Allow Home, open Packs → Manager Pack 2 → Connect."
         }.onFailure { status = "Activation failed: " + (it.message ?: "Unknown error") }
     }
 
-    fun importRemote() {
-        val value = remoteUrl.trim()
+    fun importRemote(sourceUrl: String = remoteUrl) {
+        val value = sourceUrl.trim()
         if (!value.startsWith("https://", true)) {
             status = "Use an HTTPS URL to a JSON manifest or ZIP package."
             return
@@ -371,6 +415,25 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
                     }
                     "Discover" -> {
                         GlassPanel {
+                            Text("ALLOW HOME ONLINE STORE", color = Aqua, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Text("Starter templates are served from the project's GitHub repository. Import one, customize it in Studio, then activate or export your package.", color = Color.White.copy(alpha = .7f), fontSize = 12.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (storeLoading) "Loading catalog…" else "${storeEntries.size} catalog templates", color = Color.White, fontSize = 12.sp)
+                                TextButton(onClick = { loadStore() }) { Text("Refresh") }
+                            }
+                            storeEntries.forEach { entry ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(entry.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                    Text(entry.description, color = Color.White.copy(alpha = .6f), fontSize = 11.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(entry.category.replace('_', ' '), Modifier.weight(1f), color = Aqua, fontSize = 10.sp)
+                                        TextButton(onClick = { importRemote(entry.url); tab = "Studio" }) { Text("Get template") }
+                                    }
+                                }
+                                HorizontalDivider(color = Color.White.copy(alpha = .1f))
+                            }
+                        }
+                        GlassPanel {
                             Text("GITHUB EXTENSION SEARCH", color = Aqua, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                             Text("Find public repositories and community packages.", color = Color.White)
                             Button(onClick = {
@@ -479,6 +542,15 @@ private fun ManagerHome(onOpenApp: (String) -> Unit, onSelfBattery: () -> Unit) 
                             Text("ACTIVE EXTENSION", color = Aqua, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                             Text(if (File(activeDir, "manifest.json").isFile) extensionName else "No active package", color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text("In Allow Home, open Packs → Manager Pack 2 → Connect to load its icon mappings.", color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
+                            if (activePresent) {
+                                TextButton(onClick = {
+                                    activeDir.deleteRecursively()
+                                    activePresent = false
+                                    validated = false
+                                    status = "Active extension removed from Manager Pack 2."
+                                }) { Icon(Icons.Rounded.Delete, null); Spacer(Modifier.width(5.dp)); Text("Remove active package") }
+                            }
+                            Text("Importing and activating a newer package replaces the current active package, providing the update path.", color = Color.White.copy(alpha = .48f), fontSize = 10.sp)
                         }
                     }
                     "Access" -> {
