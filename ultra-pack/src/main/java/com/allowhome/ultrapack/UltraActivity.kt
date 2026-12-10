@@ -40,7 +40,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -200,10 +200,17 @@ class UltraActivity : ComponentActivity() {
     }
 
     private fun openWirelessDebugging() {
-        UltraNotifications.postPairing(
-            this,
-            "Open Wireless debugging → Pair device with pairing code, then enter its six-digit code here."
-        )
+        val wirelessDebuggingEnabled = try {
+            Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) == 1
+        } catch (_: Exception) {
+            false
+        }
+        val status = if (wirelessDebuggingEnabled) {
+            "Wireless debugging appears to be ON. Open Pair device with pairing code, then enter its six-digit code here."
+        } else {
+            "Wireless debugging appears to be OFF. Turn it ON in Developer options, then use Pair device with pairing code and enter the six-digit code here."
+        }
+        UltraNotifications.postPairing(this, status)
         try {
             startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
         } catch (_: Exception) {
