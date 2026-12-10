@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag (for example v1.0.0)"
+        description: "Release tag (for example v2.3.0)"
         required: true
-        default: "v2.2.1"
+        default: "v2.3.0"
   push:
     branches: [main]
     tags:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build all three Android apps
+    name: Build all four Android apps
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -33,8 +33,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build signed release APKs
-        run: gradle --no-daemon :app:assembleRelease :extension-pack:assembleRelease :manager-pack:assembleRelease
+      - name: Build release APKs
+        run: gradle --no-daemon :app:assembleRelease :extension-pack:assembleRelease :manager-pack:assembleRelease :ultra-pack:assembleRelease
       - name: Prepare release files
         shell: bash
         run: |
@@ -43,9 +43,17 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk release/Allow-Home.apk
           cp extension-pack/build/outputs/apk/release/extension-pack-release.apk release/Allow-Home-Extension-Pack.apk
           cp manager-pack/build/outputs/apk/release/manager-pack-release.apk release/Allow-Home-Manager-Extension-Pack-2.apk
+          cp ultra-pack/build/outputs/apk/release/ultra-pack-release.apk release/Allow_Extension_Pack_3_Ultra.apk
           cd release
           sha256sum *.apk > SHA256SUMS.txt
           ls -lh
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Allow-Home-Four-APK-Packages
+          path: release/*
+          if-no-files-found: error
+          retention-days: 90
       - name: Determine release tag
         id: tag
         shell: bash
@@ -53,15 +61,8 @@ jobs:
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=${{ inputs.release_tag || 'v2.2.1' }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ inputs.release_tag || 'v2.3.0' }}" >> "$GITHUB_OUTPUT"
           fi
-      - name: Upload APK build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: Allow-Home-Android-APKs
-          path: release/*
-          if-no-files-found: error
-          retention-days: 90
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -72,6 +73,7 @@ jobs:
             release/Allow-Home.apk
             release/Allow-Home-Extension-Pack.apk
             release/Allow-Home-Manager-Extension-Pack-2.apk
+            release/Allow_Extension_Pack_3_Ultra.apk
             release/SHA256SUMS.txt
           fail_on_unmatched_files: true
           make_latest: true

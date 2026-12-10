@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_description">Allows Allow Home Ultra to lock the screen only when you explicitly press the Lock screen button. It cannot wipe your device or silently change the device owner.</string>
+</resources>
